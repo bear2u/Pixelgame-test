@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meadow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Meadow Run</title>
+<meta name="description" content="Meadow Run: a pixel-art side-scrolling platformer. Arrows or WASD to move, Space or Z to jump, M for sound.">
+<style>
+  /* The renderer draws the low-res frame at the largest whole-number scale that fits the canvas, letterboxed,
+     at device-pixel resolution. The canvas only has to fill the window; no fonts, no external files. */
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas {
+    display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none;
+    image-rendering: pixelated; image-rendering: crisp-edges;
+  }
+  /* touch controls: only on a coarse pointer (phones, tablets); they send the same key codes the keyboard does */
+  #pad { display: none; position: fixed; inset: auto 0 0 0; padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); justify-content: space-between; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  @media (pointer: coarse) { #pad { display: flex; } }
+  #pad div { display: flex; gap: 14px; }
+  #pad button { pointer-events: auto; width: 68px; height: 68px; border: 3px solid #f4ecd0; background: rgba(42, 32, 24, .55); color: #f4ecd0;
+    font: bold 22px monospace; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #pad button.on { background: rgba(244, 236, 208, .35); }
+  /* full screen: a tap-to-start veil on touch devices (the tap is the gesture the Fullscreen API needs), a toggle, and a
+     turn-your-phone card in portrait */
+  #go, #turn { display: none; position: fixed; inset: 0; z-index: 5; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    background: rgba(10, 12, 10, .72); color: #f4ecd0; font: bold 20px/1.4 monospace; text-align: center; padding: 24px; }
+  #go b { font-size: 30px; color: #fce48c; }
+  #go small, #turn small { font-size: 14px; font-weight: normal; opacity: .85; max-width: 34em; }
+  #fs { display: none; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 4; width: 52px; height: 40px;
+    border: 3px solid #f4ecd0; background: rgba(42, 32, 24, .55); color: #f4ecd0; font: bold 18px monospace; -webkit-tap-highlight-color: transparent; }
+  #fs { margin-left: -30px; }
+  #snd { display: none; position: fixed; top: max(10px, env(safe-area-inset-top)); left: calc(50% + 34px); z-index: 4; width: 52px; height: 40px;
+    border: 2px solid #f4ecd0; background: rgba(42, 32, 24, .55); color: #f4ecd0; font: bold 20px monospace; border-radius: 8px; padding: 0; }
+  #snd.off { text-decoration: line-through; opacity: .6; }
+  @media (pointer: coarse) { #snd { display: block; } }
+  @media (pointer: coarse) { #go.on { display: flex; } #fs.on { display: block; } }
+  @media (pointer: coarse) and (orientation: portrait) { #turn { display: flex; z-index: 6; background: #0a0c0a; } #fs.on { display: none; } }
+  #err { position: fixed; left: 8px; bottom: 8px; color: #e66; font: 12px/1.4 monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="pixelcore view"></canvas>
+<pre id="err"></pre>
+<div id="go" class="on"><b>MEADOW RUN</b>탭해서 시작<small id="gohint"></small></div>
+<div id="turn">&#8635; 폰을 가로로 돌려 주세요<small>가로 화면에서 플레이합니다</small></div>
+<button id="fs" aria-label="전체화면">&#x26F6;</button>
+<button id="snd" aria-label="소리 켜기/끄기">&#9835;</button>
+<div id="pad" aria-hidden="true">
+  <div><button data-code="ArrowLeft">&#9664;</button><button data-code="ArrowRight">&#9654;</button></div>
+  <div><button data-code="Space">JUMP</button></div>
+</div>
+<script>
+  // WebGL2 missing or a startup error: say so on the page instead of a black screen.
+  addEventListener('error', (e) => { document.getElementById('err').textContent = String(e.message || e); });
+  addEventListener('unhandledrejection', (e) => { document.getElementById('err').textContent = String(e.reason && e.reason.stack || e.reason); });
+  // each pad button holds its key down while a finger is on it
+  for (const b of document.querySelectorAll('#pad button')) {
+    const code = b.dataset.code, send = (type) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); send('keydown'); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (b.classList.contains('on')) { b.classList.remove('on'); send('keyup'); } });
+  }
+  // full screen. Android Chrome and iPad: the Fullscreen API on the first tap, then the screen locked to landscape.
+  // iPhone Safari has no Fullscreen API for a page: the veil says how to add the game to the home screen, which opens it
+  // with no browser bars (the manifest and the apple-mobile-web-app meta tags).
+  const root = document.documentElement, go = document.getElementById('go'), fsb = document.getElementById('fs');
+  const canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const enterFs = async () => {
+    try { await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); } catch (e) {}
+    try { await screen.orientation.lock('landscape'); } catch (e) {}
+  };
+  const exitFs = () => { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} };
+  window.__gameWaiting = matchMedia('(pointer: coarse)').matches && !standalone;   // main.js holds the clock until the first tap
+  if (standalone) go.classList.remove('on');
+  else if (!canFs) document.getElementById('gohint').textContent = '전체화면으로 하려면: 공유 버튼 → 홈 화면에 추가 → 홈 화면 아이콘으로 열기';
+  go.addEventListener('pointerup', () => { go.classList.remove('on'); window.__gameWaiting = false; if (canFs) enterFs(); if (canFs) fsb.classList.add('on'); document.getElementById('view').focus(); });
+  fsb.addEventListener('pointerup', () => (isFs() ? exitFs() : enterFs()));
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
