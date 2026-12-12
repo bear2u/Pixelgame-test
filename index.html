@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Game Test</title>
+<meta name="description" content="AI 이미지로 만든 진짜 픽셀아트 브라우저 게임 두 개: Meadow Run, Forest Way Home">
+<style>
+  :root { --ink: #f4ecd0; --dim: #b8b09a; --bg: #14171a; --card: #1e2328; --line: #3a4048; --gold: #fce48c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 20px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; color: var(--gold); letter-spacing: 1px; }
+  p.lead { color: var(--dim); margin: 0 0 32px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+  a.game { display: block; background: var(--card); border: 3px solid var(--line); color: inherit; text-decoration: none; }
+  a.game:hover, a.game:focus { border-color: var(--gold); outline: none; }
+  a.game img { display: block; width: 100%; aspect-ratio: 16 / 9; image-rendering: pixelated; border-bottom: 3px solid var(--line); }
+  .body { padding: 14px 16px 18px; }
+  .body h2 { margin: 0 0 4px; font-size: 20px; }
+  .body p { margin: 0; color: var(--dim); font-size: 14px; }
+  .play { display: inline-block; margin-top: 12px; padding: 4px 12px; background: var(--gold); color: #2a2018; font-weight: bold; }
+  section.how { margin-top: 40px; color: var(--dim); font-size: 14px; border-top: 2px solid var(--line); padding-top: 18px; }
+  section.how b { color: var(--ink); }
+  section.how a { color: var(--gold); }
+</style>
+</head>
+<body>
+<main>
+  <h1>PIXEL GAME TEST</h1>
+  <p class="lead">AI 이미지를 격자에 맞춰 진짜 픽셀 스프라이트로 고치고, 조명과 레이어가 있는 엔진 위에 올려, 기계로 끝까지 검사한 브라우저 게임 두 개.</p>
+  <div class="games">
+    <a class="game" href="meadow-run/">
+      <img src="img/meadow-run.png" width="640" height="360" alt="Meadow Run: 초원에서 딱정벌레를 뛰어넘는 장면">
+      <div class="body">
+        <h2>Meadow Run</h2>
+        <p>초원 한 판. 딱정벌레 두 마리를 넘거나 밟고, 열매 열두 개를 모아 깃발까지. pixel-game 스킬의 시험 게임.</p>
+        <span class="play">PLAY ▶</span>
+      </div>
+    </a>
+    <a class="game" href="forest/">
+      <img src="img/forest.png" width="640" height="360" alt="Forest Way Home: 숲속 발판 위를 달리는 장면">
+      <div class="body">
+        <h2>Forest Way Home</h2>
+        <p>숲속 오두막까지. 고슴도치 몬스터, 리프트와 나룻판, 도토리 열다섯 개. 처음 만든 게임.</p>
+        <span class="play">PLAY ▶</span>
+      </div>
+    </a>
+  </div>
+  <section class="how">
+    <p><b>조작</b> 방향키 / WASD 이동 · Space / Z 점프 · M 소리 켜기/끄기 · 휴대폰은 화면 버튼(가로로)</p>
+    <p><b>만든 방법</b> 스킬과 가이드: <a href="https://github.com/bear2u/Pixel-game-skills">Pixel-game-skills</a> (pixel-asset: AI 이미지 → 픽셀 스프라이트, pixel-game: 스프라이트 → 게임). 엔진: <a href="https://github.com/xikhar/pixelcore">pixelcore</a> (MIT).</p>
+  </section>
+</main>
+</body>
+</html>
